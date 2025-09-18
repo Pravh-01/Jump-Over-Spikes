@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'calibri';
+            font-size: large;
+        }
+
+        body {
+            overflow: hidden;
+            background: #87CEEB;
+        }
+
+        #game {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #bg {
+            position: absolute;
+            width: 200%;
+            height: 100%;
+            background: url(bgBlue.png);
+            filter: opacity(0.4);
+            animation: movebg 4s linear infinite;
+        }
+
+        @keyframes movebg {
+            from {
+                transform: translateX(0);
+            }
+
+            to {
+                transform: translateX(-600px);
+            }
+        }
+
+        #ball {
+            width: 50px;
+            height: 50px;
+            background: white;
+
+            border-radius: 50%;
+            z-index: 1;
+            
+            transform: translateX(180px) translateY(-230px); 
+            position: absolute;
+        }
+
+        .obstacle {
+            position: absolute;
+            top: 360px;
+        }
+
+        .spike {
+            width: 55px;
+            height: 60px;
+        }
+
+        #ground{
+            position: absolute;
+            height: 50px;
+            width: 100%;
+            bottom: 270px;
+            background: rgb(77, 77, 77);
+            mix-blend-mode: multiply;
+        }
+
+        #ground::after{
+            content: '';
+            position: absolute;
+            height: 50vh;
+            width: 100%;
+            top: 48px;
+            background-color: rgba(111, 111, 111, 0.5);
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div id="game">
+        <div id="bg"></div>
+        <div id="ground"></div>
+        <div id="ball"></div>
+        <img src="vlc.png" class="obstacle spike" style="left: 900px;">
+        <img src="vlc.png" class="obstacle spike" style="left: 1200px;">
+        <img src="vlc.png" class="obstacle spike" style="left: 1600px;">
+    </div>
+
+    <script>
+        // Grab the ball element from the page
+        const ball = document.getElementById("ball");
+    
+        // Flags and physics constants
+        let isJumping = false;       // Is the ball currently in the air?
+        let gravity = 1.8;           // The force pulling the ball downward
+        let velocity = 0;            // The upward speed during a jump
+        const jumpHeight = 16;       // The boost applied when jumping
+    
+        // Get all obstacles on the page
+        const obstacles = document.querySelectorAll(".obstacle");
+    
+        // Listen for jump input (arrow up key)
+        document.addEventListener("keydown", (e) => {
+            if ((e.key === "ArrowUp" || e.key === " ") && !isJumping) {
+                velocity = jumpHeight;  // Give the ball an upward boost
+                isJumping = true;
+            }
+        });
+    
+        // Utility: Find the obstacle that's farthest to the right
+        function getMaxObstacleLeft() {
+            let maxLeft = 0;
+            obstacles.forEach(ob => {
+                let left = parseInt(ob.style.left.replace("px", ""));
+                if (left > maxLeft) maxLeft = left;
+            });
+            return maxLeft;
+        }
+    
+        // Core game loop, runs ~60 times per second
+        function gameLoop() {
+            // Get current vertical position of the ball
+            let ballBottom = parseInt(window.getComputedStyle(ball).bottom);
+    
+            // Simulate gravity: decrease upward velocity over time
+            velocity -= gravity * 0.44;
+    
+            // Apply velocity to update vertical position
+            let newBottom = ballBottom + velocity;
+    
+            // Keep the ball from falling through the floor
+            if (newBottom <= 60) {
+                newBottom = 60;     // Ground level
+                isJumping = false;  // Ball is back on the ground
+                velocity = 0;       // Stop downward motion
+            }
+    
+            // Apply new position to the ball
+            ball.style.bottom = newBottom + "px";
+    
+            // Move and manage each obstacle
+            obstacles.forEach(ob => {
+                let left = parseInt(ob.style.left.replace("px", ""));
+                left -= 4; // Move leftward by 4px each frame
+                ob.style.left = left + "px";
+    
+                // Collision check: if spike is near ball and ball is too low
+                if (ob.classList.contains("spike") && left < 210 && left > 180) {
+                    if (newBottom <= 90) {
+                        location.reload(); // Restart game on collision
+                    }
+                }
+    
+                // Recycle obstacle when it leaves the screen
+                if (left < -80) {
+                    const gap = 250 + Math.random() * 450; // Random gap: 250–700px
+                    const newLeft = getMaxObstacleLeft() + gap; // Place it after the last one
+                    ob.style.left = newLeft + "px";
+                }
+            });
+    
+            // Repeat the loop
+            requestAnimationFrame(gameLoop);
+        }
+    
+        // Start the game
+        gameLoop();
+    </script>
+</body>
+
+</html>
